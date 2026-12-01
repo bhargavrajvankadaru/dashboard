@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { test } from 'node:test';
-import type { UsageResponse } from '../lib/usageTypes';
+import { readUsageResponse } from '../lib/readUsageResponse';
 
 test('service usage filters records before paginating and aggregates all matches', { timeout: 10000 }, async (t) => {
   const server = spawn(process.execPath, [
@@ -38,7 +38,7 @@ test('service usage filters records before paginating and aggregates all matches
     });
     const response = await fetch(`${origin}/api/service-usage?${params}`, { signal: t.signal });
     assert.equal(response.status, 200);
-    return response.json() as Promise<UsageResponse>;
+    return readUsageResponse(response);
   }
 
   const first = await request('1');
