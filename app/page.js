@@ -5,40 +5,11 @@ import { useEffect, useState } from 'react';
 const emptyFilters = { service: '', region: '', from: '', to: '' };
 const pageSize = 10;
 const integer = new Intl.NumberFormat('en-US');
-const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 2 });
 const calendar = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const day = (date) => calendar.format(new Date(date));
 const format = (value, formatter) => value == null ? '—' : formatter.format(value);
-
-function Traffic({ points }) {
-  const [selected, setSelected] = useState(null);
-  if (!points.length) return <p className="empty">No traffic in this selection.</p>;
-  const active = points.find(({ date }) => date === selected) ?? points.at(-1);
-  const max = Math.max(1, ...points.map(({ requests }) => requests));
-  const labels = [...new Set([0, Math.floor((points.length - 1) / 2), points.length - 1])];
-  return (
-    <>
-      <p className="chart-detail"><strong>{integer.format(active.requests)}</strong> requests on {day(active.date)}</p>
-      <div className="plot">
-        <div className="axis" aria-hidden="true"><span>{compact.format(max)}</span><span>{compact.format(max / 2)}</span><span>0</span></div>
-        <div className="bars" aria-label="Daily request counts">
-          {points.map((point) => (
-            <button key={point.date} type="button" className={point.date === active.date ? 'bar active' : 'bar'}
-              aria-label={`${point.date}, ${integer.format(point.requests)} requests`}
-              aria-pressed={point.date === active.date}
-              onMouseEnter={() => setSelected(point.date)} onFocus={() => setSelected(point.date)}
-              onClick={() => setSelected(point.date)}>
-              <span style={{ height: `${point.requests / max * 100}%` }} />
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="axis-dates" aria-hidden="true">{labels.map((index) => <span key={index}>{day(points[index].date)}</span>)}</div>
-    </>
-  );
-}
 
 export default function Dashboard() {
   const [draft, setDraft] = useState(emptyFilters);
@@ -105,10 +76,6 @@ export default function Dashboard() {
         <div className="results" aria-busy={status.loading}>
           <section className="metrics" aria-label="Usage metrics">
             {metrics.map(([name, value, detail]) => <article className="panel metric" key={name}><h2>{name}</h2><strong>{value}</strong><p>{detail}</p></article>)}
-          </section>
-          <section className="panel chart" aria-labelledby="traffic-title">
-            <h2 id="traffic-title">Request volume</h2>
-            {result && !status.error ? <Traffic points={result.daily} /> : <p className="empty">{status.loading ? 'Loading traffic…' : 'Traffic unavailable.'}</p>}
           </section>
           <section className="panel records" aria-labelledby="record-title">
             <div className="section-head"><h2 id="record-title">Usage records</h2><span aria-live="polite">{status.loading ? 'Loading…' : status.error ? 'Unavailable' : `${integer.format(rows.length)} records`}</span></div>
