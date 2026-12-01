@@ -1,7 +1,11 @@
 import { Card, Flex, Pagination, Table, Typography } from 'antd';
+import type { TableColumnsType } from 'antd';
+import type { UsagePagination, UsageRecord } from '../../lib/usageTypes';
 import { dollars, integer, latency } from './usageFormat';
 
-const columns = [
+type TableRow = UsageRecord & { key: number };
+
+const columns: TableColumnsType<TableRow> = [
   { title: 'Date', dataIndex: 'date' },
   { title: 'Service', dataIndex: 'service', render: (value) => <Typography.Text strong>{value}</Typography.Text> },
   { title: 'Region', dataIndex: 'region' },
@@ -11,7 +15,14 @@ const columns = [
   { title: 'Cost (USD)', dataIndex: 'cost_usd', align: 'right', render: (value) => dollars.format(value) },
 ];
 
-export function UsageRecords({ records, pagination, pageSize, loading, error, onPageChange }) {
+export function UsageRecords({ records, pagination, pageSize, loading, error, onPageChange }: {
+  records?: UsageRecord[];
+  pagination?: UsagePagination;
+  pageSize: number;
+  loading: boolean;
+  error: string;
+  onPageChange: (page: number) => void;
+}) {
   const { page = 1, totalItems = 0 } = pagination ?? {};
   const rows = error ? [] : (records ?? []).map((record, index) => ({
     ...record,
@@ -24,7 +35,7 @@ export function UsageRecords({ records, pagination, pageSize, loading, error, on
       extra={<Typography.Text type="secondary" aria-live="polite">{loading ? 'Loading…' : error ? 'Unavailable' : `${integer.format(totalItems)} records`}</Typography.Text>}
     >
       <Flex vertical gap="middle">
-        <Table
+        <Table<TableRow>
           columns={columns}
           dataSource={rows}
           loading={loading}

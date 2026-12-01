@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { test } from 'node:test';
+import type { UsageResponse } from '../lib/usageTypes';
 
 test('service usage filters records before paginating and aggregates all matches', { timeout: 10000 }, async (t) => {
   const server = spawn(process.execPath, [
@@ -26,7 +27,7 @@ test('service usage filters records before paginating and aggregates all matches
   ]);
   assert.ok(origin, `Next.js did not report a local URL. ${output}`);
 
-  async function request(page) {
+  async function request(page: string) {
     const params = new URLSearchParams({
       service: 'PAYMENTS-API',
       region: 'ap-south-1',
@@ -37,7 +38,7 @@ test('service usage filters records before paginating and aggregates all matches
     });
     const response = await fetch(`${origin}/api/service-usage?${params}`, { signal: t.signal });
     assert.equal(response.status, 200);
-    return response.json();
+    return response.json() as Promise<UsageResponse>;
   }
 
   const first = await request('1');

@@ -1,12 +1,29 @@
 import { Button, Card, Col, DatePicker, Flex, Form, Row, Select } from 'antd';
+import type { DatePickerProps } from 'antd';
+import type { UsageFilters as Filters, UsageOptions } from '../../lib/usageTypes';
 
 const dateFormat = 'YYYY-MM-DD';
-const selectOptions = (values = []) => values.map((value) => ({ label: value, value }));
+const selectOptions = (values: string[] = []) => values.map((value) => ({ label: value, value }));
 
-export function UsageFilters({ options, loading, onApply }) {
-  const [form] = Form.useForm();
+type FilterDate = Exclude<DatePickerProps['value'], unknown[]>;
 
-  function applyFilters({ service, region, from, to }) {
+type FilterFields = {
+  service?: string;
+  region?: string;
+  from?: FilterDate;
+  to?: FilterDate;
+};
+
+type Props = {
+  options?: UsageOptions;
+  loading: boolean;
+  onApply: (filters: Filters) => void;
+};
+
+export function UsageFilters({ options, loading, onApply }: Props) {
+  const [form] = Form.useForm<FilterFields>();
+
+  function applyFilters({ service, region, from, to }: FilterFields) {
     onApply({ service, region, from: from?.format(dateFormat), to: to?.format(dateFormat) });
   }
 

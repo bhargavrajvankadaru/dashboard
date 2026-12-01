@@ -1,16 +1,17 @@
 import records from '../data/service-usage.json';
+import type { UsageOptions, UsageResponse } from './usageTypes';
 
-const normalize = (value) => value.trim().toLowerCase();
+const normalize = (value: string) => value.trim().toLowerCase();
 const rows = records.map((row) => ({ ...row, service: normalize(row.service) }));
 const dates = rows.map(({ date }) => date).sort();
-const options = {
+const options: UsageOptions = {
   services: [...new Set(rows.map(({ service }) => service))].sort(),
   regions: [...new Set(rows.map(({ region }) => region))].sort(),
-  firstDate: dates.at(0),
-  lastDate: dates.at(-1),
+  firstDate: dates.at(0) ?? null,
+  lastDate: dates.at(-1) ?? null,
 };
 
-function readDate(value, key) {
+function readDate(value: string | null, key: string) {
   if (!value) return '';
   const date = new Date(value);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(+date) ||
@@ -20,7 +21,7 @@ function readDate(value, key) {
   return value;
 }
 
-function readPositiveInteger(params, key, fallback, max = Number.MAX_SAFE_INTEGER) {
+function readPositiveInteger(params: URLSearchParams, key: string, fallback: number, max = Number.MAX_SAFE_INTEGER) {
   const value = params.get(key);
   if (value === null) return fallback;
   const number = Number(value);
@@ -30,7 +31,7 @@ function readPositiveInteger(params, key, fallback, max = Number.MAX_SAFE_INTEGE
   return number;
 }
 
-export function getUsage(params) {
+export function getUsage(params: URLSearchParams): UsageResponse {
   const page = readPositiveInteger(params, 'page', 1);
   const pageSize = readPositiveInteger(params, 'pageSize', 10, 100);
   const service = normalize(params.get('service') ?? '');
@@ -50,7 +51,7 @@ export function getUsage(params) {
   let costCents = 0;
   let latencyTotal = 0;
   let latencyCount = 0;
-  const daily = new Map();
+  const daily = new Map<string, number>();
   for (const row of data) {
     requests += row.requests;
     errors += row.errors;
