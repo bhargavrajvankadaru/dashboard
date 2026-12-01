@@ -34,4 +34,8 @@ For example, `/api/service-usage?service=payments-api&region=ap-south-1&from=202
 
 Records are filtered and sorted before pagination. The response includes `page`, `pageSize`, `totalItems`, and `totalPages` in `pagination`. A page beyond the available results returns an empty `data` array with the same totals. A filter with no matches has zero items and zero pages. Invalid dates, reversed date ranges, and invalid pagination parameters return HTTP 400.
 
-The source file is included as supplied. The API canonicalizes service-name casing and includes every source row, including one exact duplicate. Error rate divides total errors by total requests. Mean reported p95 averages available row-level percentiles and cannot be used as a combined request-level percentile. Net cost includes negative amounts.
+## Data cleanup
+
+The original JSON is kept as supplied. The API trims and lowercases service and region names, then removes identical rows before filtering, counting, or calculating totals. This removes one repeated payments record on October 12. Rows that share a date, service, and region are retained when their measurements differ.
+
+Missing p95 latency values appear as a dash in the table and are excluded from the mean reported p95. This metric averages available row-level percentiles. Net cost includes negative amounts as credits. Error rate divides total errors by total requests.

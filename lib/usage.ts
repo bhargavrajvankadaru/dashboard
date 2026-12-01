@@ -1,8 +1,16 @@
 import records from '../data/service-usage.json';
-import type { UsageOptions, UsageResponse } from './usageTypes';
+import type { UsageOptions, UsageRecord, UsageResponse } from './usageTypes';
 
 const normalize = (value: string) => value.trim().toLowerCase();
-const rows = records.map((row) => ({ ...row, service: normalize(row.service) }));
+const uniqueRows = new Map<string, UsageRecord>();
+
+for (const record of records) {
+  const row = { ...record, service: normalize(record.service), region: normalize(record.region) };
+  const key = JSON.stringify([row.date, row.service, row.region, row.requests, row.errors, row.p95_ms, row.cost_usd]);
+  uniqueRows.set(key, row);
+}
+
+const rows = [...uniqueRows.values()];
 const dates = rows.map(({ date }) => date).sort();
 const options: UsageOptions = {
   services: [...new Set(rows.map(({ service }) => service))].sort(),

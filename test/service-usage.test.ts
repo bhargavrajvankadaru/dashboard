@@ -27,7 +27,7 @@ test('service usage filters records before paginating and aggregates all matches
   ]);
   assert.ok(origin, `Next.js did not report a local URL. ${output}`);
 
-  async function request(page: string) {
+  async function request(page: string, filters: Record<string, string> = {}) {
     const params = new URLSearchParams({
       service: 'PAYMENTS-API',
       region: 'ap-south-1',
@@ -35,6 +35,7 @@ test('service usage filters records before paginating and aggregates all matches
       to: '2026-10-19',
       pageSize: '2',
       page,
+      ...filters,
     });
     const response = await fetch(`${origin}/api/service-usage?${params}`, { signal: t.signal });
     assert.equal(response.status, 200);
@@ -63,4 +64,26 @@ test('service usage filters records before paginating and aggregates all matches
     meanReportedP95Ms: 148.5,
   });
   assert.deepEqual(second.summary, first.summary);
+
+  await t.test('removes repeated payments records before calculating totals', async () => {
+    const result = await request('1', { from: '2026-10-12', to: '2026-10-12' });
+    assert.equal(result.pagination.totalItems, 1);
+    assert.equal(result.data.length, 1);
+    assert.equal(result.summary.requests, 92895);
+    assert.equal(result.summary.costUsd, 92.04);
+  });
+
+  await t.test('keeps records with missing latency and omits them from the latency average', async () => {
+    const result = await request('1', { service: 'auth-api', from: '2026-10-14', to: '2026-10-15' });
+    assert.deepEqual(result.data.map((row) => row.p95_ms), [null, 92]);
+    assert.equal(result.summary.requests, 371765);
+    assert.equal(result.summary.meanReportedP95Ms, 92);
+  });
+
+  await t.test('includes credits in net cost', async () => {
+    const result = await request('1', {
+      service: 'search', region: 'ap-southeast-1', from: '2026-10-09', to: '2026-10-09',
+    });
+    assert.equal(result.summary.costUsd, -130.28);
+  });
 });
